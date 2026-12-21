@@ -1,0 +1,15 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="MakeMyTripFlightSuite" verbose="2">
+
+	<listeners>
+		<listener class-name="listeners.TestListener" />
+	</listeners>
+
+	<test name="MakeMyTrip Flight Search and Booking Flow">
+		<classes>
+			<class name="tests.FlightSearchTest" />
+			<class name="tests.FlightBookingTest" />
+		</classes>
+	</test>
+
+</suite>

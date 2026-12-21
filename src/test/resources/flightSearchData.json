@@ -1,0 +1,46 @@
+{
+  "oneWaySearches": [
+    {
+      "testName": "Delhi to Mumbai (Economy, 1 adult)",
+      "fromCity": "Delhi",
+      "fromCode": "DEL",
+      "toCity": "Mumbai",
+      "toCode": "BOM",
+      "departureOffsetDays": 10,
+      "adults": 1,
+      "children": 0,
+      "infants": 0,
+      "cabinClass": "ECONOMY",
+      "cabinCode": "E"
+    },
+    {
+      "testName": "Bengaluru to Delhi (Economy, 1 adult)",
+      "fromCity": "Bengaluru",
+      "fromCode": "BLR",
+      "toCity": "Delhi",
+      "toCode": "DEL",
+      "departureOffsetDays": 12,
+      "adults": 1,
+      "children": 0,
+      "infants": 0,
+      "cabinClass": "ECONOMY",
+      "cabinCode": "E"
+    }
+  ],
+  "roundTripSearches": [
+    {
+      "testName": "Delhi to Mumbai round trip (2 adults, 1 child, Business)",
+      "fromCity": "Delhi",
+      "fromCode": "DEL",
+      "toCity": "Mumbai",
+      "toCode": "BOM",
+      "departureOffsetDays": 10,
+      "returnOffsetDays": 15,
+      "adults": 2,
+      "children": 1,
+      "infants": 0,
+      "cabinClass": "BUSINESS",
+      "cabinCode": "B"
+    }
+  ]
+}
