@@ -63,6 +63,8 @@ public class ElementUtils {
 			try {
 				waitForClickable(element);
 				scrollIntoView(element);
+				Demo.highlight(driver, element);
+				Demo.pause();
 				element.click();
 				return;
 			} catch (RuntimeException e) {
@@ -87,6 +89,8 @@ public class ElementUtils {
 
 	public void type(WebElement element, String value) {
 		waitForVisible(element);
+		Demo.highlight(driver, element);
+		Demo.pause();
 		element.clear();
 		element.sendKeys(value);
 	}

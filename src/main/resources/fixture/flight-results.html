@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flight Results (Local Demo Fixture) - MakeMyTrip</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #eef2f7; color: #1c2b3a; }
+  .fixture-banner { background: #fff4d6; border-bottom: 1px solid #f0c36d; color: #6b4b00; padding: 10px 24px; font-size: 13px; line-height: 1.5; }
+  .fixture-banner strong { color: #8a5a00; letter-spacing: .4px; }
+  .fixture-banner code { background: #fff; padding: 1px 5px; border-radius: 4px; }
+  .topbar { background: #16345f; color: #fff; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; }
+  .brand { font-size: 20px; font-weight: 700; letter-spacing: .3px; }
+  .brand span { color: #ffb703; }
+  .topbar .tag { font-size: 12px; background: rgba(255,255,255,.14); padding: 5px 10px; border-radius: 999px; }
+  .container { max-width: 1180px; margin: 22px auto 40px; padding: 0 20px; }
+  .summary { background: #fff; border-radius: 12px; padding: 18px 22px; box-shadow: 0 2px 10px rgba(16,42,82,.08); display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center; justify-content: space-between; }
+  .summary h1 { font-size: 20px; margin: 0 0 4px; }
+  .summary .meta { color: #5b6b7f; font-size: 13px; }
+  .pill { background: #e8f3ff; color: #1259b3; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .layout { display: grid; grid-template-columns: 1fr 280px; gap: 20px; margin-top: 20px; align-items: start; }
+  .flightCard { background: #fff; border-radius: 12px; box-shadow: 0 2px 10px rgba(16,42,82,.08); margin-bottom: 14px; overflow: hidden; }
+  .flight-main { display: grid; grid-template-columns: 1.5fr 1fr 1.1fr 1fr 0.9fr auto; gap: 12px; align-items: center; padding: 18px 20px; }
+  .airline { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 38px; height: 38px; border-radius: 9px; background: #16345f; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; }
+  .airline strong { display: block; font-size: 14px; }
+  .airline small, .fare-option small { color: #6c7a89; font-size: 12px; }
+  .time { text-align: center; }
+  .time strong { font-size: 17px; display: block; }
+  .time span { font-size: 12px; color: #6c7a89; }
+  .duration { text-align: center; color: #6c7a89; font-size: 12px; }
+  .duration .line { height: 2px; background: #cfd8e3; margin: 6px 0; position: relative; }
+  .duration .line::after { content: ""; position: absolute; right: -2px; top: -3px; border-left: 7px solid #cfd8e3; border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
+  .price { text-align: right; }
+  .price small { display: block; color: #6c7a89; font-size: 11px; }
+  .price strong { font-size: 19px; color: #0b6b3a; }
+  .viewFaresBtn { background: #1976d2; color: #fff; border: 0; border-radius: 8px; padding: 11px 16px; font-weight: 700; font-size: 12px; letter-spacing: .4px; cursor: pointer; white-space: nowrap; }
+  .viewFaresBtn:hover { background: #1259b3; }
+  .fare-panel { border-top: 1px dashed #d7e0ea; background: #f9fbfe; padding: 12px 20px 16px; }
+  .fare-option { display: grid; grid-template-columns: 1fr auto auto; gap: 16px; align-items: center; padding: 10px 12px; background: #fff; border: 1px solid #e3eaf2; border-radius: 9px; margin-top: 8px; }
+  .fare-option strong { display: block; font-size: 14px; }
+  .fare-price { font-weight: 700; color: #0b6b3a; font-size: 15px; }
+  .bookNowBtn { background: #ff6f1f; color: #fff; border: 0; border-radius: 8px; padding: 11px 18px; font-weight: 700; font-size: 12px; letter-spacing: .4px; cursor: pointer; white-space: nowrap; }
+  .bookNowBtn:hover { background: #e55a0c; }
+  .side { background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 2px 10px rgba(16,42,82,.08); font-size: 13px; color: #405064; line-height: 1.55; }
+  .side h2 { font-size: 14px; margin: 0 0 10px; color: #16345f; text-transform: uppercase; letter-spacing: .4px; }
+  .side ol { margin: 0; padding-left: 18px; }
+  .side li { margin-bottom: 8px; }
+  .side .note { margin-top: 12px; padding-top: 12px; border-top: 1px solid #e6edf5; color: #6c7a89; }
+  @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } .flight-main { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<div id="demoFixtureBanner" class="fixture-banner">
+  <strong>DEMO FIXTURE</strong> &mdash; MakeMyTrip's results route blocks automated browsers, so this results page is served locally by the Selenium framework.
+  The live search form was just filled and submitted, and the real <code>/flight/search?...</code> URL is preserved in the address bar.
+</div>
+
+<header class="topbar">
+  <div class="brand">make<span>my</span>trip <small style="font-weight:400;opacity:.75;font-size:13px;">&nbsp;| Flights</small></div>
+  <div class="tag">Local demo fixture &mdash; sample data</div>
+</header>
+
+<main class="container">
+  <section class="summary">
+    <div>
+      <h1 id="routeTitle">Flight results</h1>
+      <div class="meta" id="tripMeta"></div>
+    </div>
+    <div class="pill" id="paxPill"></div>
+  </section>
+
+  <div class="layout">
+    <section id="flightList" aria-label="Flight results"></section>
+    <aside class="side">
+      <h2>What happens next</h2>
+      <ol>
+        <li><strong>VIEW FARES</strong> expands fare options for the first flight.</li>
+        <li><strong>BOOK NOW</strong> opens the traveller-details booking page.</li>
+        <li>The test stops there &mdash; no payment and no real booking.</li>
+      </ol>
+      <div class="note">Airlines and prices on this page are sample data for demonstrating the automation flow.</div>
+    </aside>
+  </div>
+</main>
+
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var cityNames = {
+    DEL: "Delhi", BOM: "Mumbai", BLR: "Bengaluru", MAA: "Chennai", CCU: "Kolkata",
+    HYD: "Hyderabad", GOI: "Goa", PNQ: "Pune", AMD: "Ahmedabad", COK: "Kochi"
+  };
+  function city(code) { return cityNames[code] || code; }
+  function parseSegments(raw) {
+    if (!raw) return [];
+    return raw.split("_").map(function (segment) {
+      var m = segment.match(/^([A-Za-z]{3})-([A-Za-z]{3})-(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (!m) return null;
+      return {
+        from: m[1].toUpperCase(),
+        to: m[2].toUpperCase(),
+        date: new Date(Number(m[5]), Number(m[4]) - 1, Number(m[3]))
+      };
+    }).filter(Boolean);
+  }
+  function formatDate(d) {
+    return d.toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+  }
+  function parsePax(raw) {
+    var m = (raw || "A-1_C-0_I-0").match(/A-(\d+)_C-(\d+)_I-(\d+)/);
+    return m ? { adults: Number(m[1]), children: Number(m[2]), infants: Number(m[3]) } : { adults: 1, children: 0, infants: 0 };
+  }
+  function paxLabel(pax) {
+    var parts = [];
+    parts.push(pax.adults + (pax.adults === 1 ? " Adult" : " Adults"));
+    if (pax.children > 0) parts.push(pax.children + (pax.children === 1 ? " Child" : " Children"));
+    if (pax.infants > 0) parts.push(pax.infants + (pax.infants === 1 ? " Infant" : " Infants"));
+    return parts.join(", ");
+  }
+  var cabins = { E: "Economy", PE: "Premium Economy", B: "Business", F: "First Class" };
+  var tripTypes = { O: "One Way", R: "Round Trip", M: "Multi City" };
+
+  var segments = parseSegments(params.get("itinerary"));
+  var first = segments[0];
+  var tripType = params.get("tripType") || "O";
+  var pax = parsePax(params.get("paxType"));
+  var cabin = cabins[params.get("cabinClass")] || "Economy";
+
+  if (first) {
+    document.getElementById("routeTitle").textContent =
+      city(first.from) + " (" + first.from + ") \u2192 " + city(first.to) + " (" + first.to + ")";
+    var metaParts = [formatDate(first.date), tripTypes[tripType] || tripType, cabin, paxLabel(pax)];
+    if (segments[1]) {
+      metaParts.push("Return: " + city(segments[1].from) + " (" + segments[1].from + ") \u2192 "
+        + city(segments[1].to) + " (" + segments[1].to + ") on " + formatDate(segments[1].date));
+    }
+    document.getElementById("tripMeta").textContent = metaParts.join("  \u00b7  ");
+    document.getElementById("paxPill").textContent = paxLabel(pax) + " \u00b7 " + cabin;
+  }
+
+  var flights = [
+    { airline: "IndiGo", logo: "6E", code: "6E-2045", dep: "06:15", arr: "08:25", duration: "2h 10m", price: 4899 },
+    { airline: "Air India", logo: "AI", code: "AI-805", dep: "09:40", arr: "11:55", duration: "2h 15m", price: 5340 },
+    { airline: "Vistara", logo: "UK", code: "UK-995", dep: "14:20", arr: "16:30", duration: "2h 10m", price: 5725 },
+    { airline: "Akasa Air", logo: "QP", code: "QP-1122", dep: "19:05", arr: "21:15", duration: "2h 10m", price: 4610 }
+  ];
+  var fromCode = first ? first.from : "DEL";
+  var toCode = first ? first.to : "BOM";
+  var list = document.getElementById("flightList");
+
+  flights.forEach(function (f) {
+    var card = document.createElement("div");
+    card.className = "flightCard";
+    card.setAttribute("data-cy", "flightCard");
+    var viewFaresText = "VIEW FARES";
+    card.innerHTML =
+      '<div class="flight-main">' +
+        '<div class="airline"><span class="logo">' + f.logo + '</span><div><strong>' + f.airline +
+          '</strong><small>' + f.code + ' \u00b7 Non stop</small></div></div>' +
+        '<div class="time"><strong>' + f.dep + '</strong><span>' + fromCode + '</span></div>' +
+        '<div class="duration"><span>' + f.duration + '</span><div class="line"></div><span>Non stop</span></div>' +
+        '<div class="time"><strong>' + f.arr + '</strong><span>' + toCode + '</span></div>' +
+        '<div class="price"><small>from</small><strong>\u20b9' + f.price.toLocaleString("en-IN") + '</strong></div>' +
+        '<button type="button" class="viewFaresBtn">' + viewFaresText + '</button>' +
+      '</div>' +
+      '<div class="fare-panel" hidden>' +
+        '<div class="fare-option"><div><strong>Saver Fare</strong><small>Cheapest \u00b7 Hand baggage only</small></div>' +
+          '<div class="fare-price">\u20b9' + f.price.toLocaleString("en-IN") + '</div>' +
+          '<button type="button" class="bookNowBtn" data-fare="Saver" data-price="' + f.price + '">BOOK NOW</button></div>' +
+        '<div class="fare-option"><div><strong>Flexi Fare</strong><small>Free date change \u00b7 Extra baggage</small></div>' +
+          '<div class="fare-price">\u20b9' + (f.price + 800).toLocaleString("en-IN") + '</div>' +
+          '<button type="button" class="bookNowBtn" data-fare="Flexi" data-price="' + (f.price + 800) + '">BOOK NOW</button></div>' +
+      '</div>';
+    list.appendChild(card);
+  });
+
+  list.addEventListener("click", function (event) {
+    var viewBtn = event.target.closest(".viewFaresBtn");
+    if (viewBtn) {
+      var card = viewBtn.closest(".flightCard");
+      var panel = card.querySelector(".fare-panel");
+      var open = !panel.hidden;
+      list.querySelectorAll(".fare-panel").forEach(function (p) { p.hidden = true; });
+      list.querySelectorAll(".viewFaresBtn").forEach(function (b) { b.textContent = "VIEW FARES"; });
+      if (!open) {
+        panel.hidden = false;
+        viewBtn.textContent = "HIDE FARES";
+      }
+      return;
+    }
+    var bookBtn = event.target.closest(".bookNowBtn");
+    if (bookBtn) {
+      var next = new URLSearchParams(location.search);
+      next.set("fare", bookBtn.getAttribute("data-fare"));
+      next.set("price", bookBtn.getAttribute("data-price"));
+      next.set("airline", bookBtn.closest(".flightCard").querySelector(".airline strong").textContent);
+      window.location.href = "/flight/booking?" + next.toString();
+    }
+  });
+})();
+</script>
+</body>
+</html>

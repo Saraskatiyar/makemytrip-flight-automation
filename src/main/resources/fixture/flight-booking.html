@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traveller Details (Local Demo Fixture) - MakeMyTrip</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: #eef2f7; color: #1c2b3a; }
+  .fixture-banner { background: #fff4d6; border-bottom: 1px solid #f0c36d; color: #6b4b00; padding: 10px 24px; font-size: 13px; line-height: 1.5; }
+  .fixture-banner strong { color: #8a5a00; letter-spacing: .4px; }
+  .fixture-banner code { background: #fff; padding: 1px 5px; border-radius: 4px; }
+  .topbar { background: #16345f; color: #fff; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; }
+  .brand { font-size: 20px; font-weight: 700; letter-spacing: .3px; }
+  .brand span { color: #ffb703; }
+  .topbar .tag { font-size: 12px; background: rgba(255,255,255,.14); padding: 5px 10px; border-radius: 999px; }
+  .container { max-width: 1080px; margin: 22px auto 40px; padding: 0 20px; }
+  .stepper { background: #fff; border-radius: 12px; padding: 16px 22px; box-shadow: 0 2px 10px rgba(16,42,82,.08); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; font-weight: 600; color: #6c7a89; }
+  .step { padding: 6px 12px; border-radius: 999px; background: #f1f5f9; }
+  .step.done { background: #e6f6ec; color: #0b6b3a; }
+  .step.current { background: #16345f; color: #fff; }
+  .step.stop { background: #fff1e8; color: #b34a0c; }
+  .arrow { color: #a9b6c5; }
+  .layout { display: grid; grid-template-columns: 1fr 310px; gap: 20px; margin-top: 20px; align-items: start; }
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 2px 10px rgba(16,42,82,.08); padding: 22px; }
+  .card h1 { font-size: 20px; margin: 0 0 6px; }
+  .card h2 { font-size: 14px; margin: 22px 0 10px; color: #16345f; text-transform: uppercase; letter-spacing: .4px; }
+  .sub { color: #6c7a89; font-size: 13px; line-height: 1.5; margin: 0; }
+  .stop-banner { margin-top: 16px; background: #fff1e8; border: 1px solid #ffd2b8; color: #8a3b0b; border-radius: 9px; padding: 12px 14px; font-size: 13px; line-height: 1.5; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .field label { display: block; font-size: 12px; color: #5b6b7f; margin-bottom: 6px; font-weight: 600; }
+  .field input, .field select { width: 100%; padding: 11px 12px; border: 1px solid #d4dde8; border-radius: 8px; background: #f8fafc; color: #7a8796; font-size: 13px; }
+  .add-btn { margin-top: 16px; background: #eef2f7; border: 1px dashed #b9c6d6; color: #7a8796; border-radius: 8px; padding: 11px 16px; font-weight: 600; font-size: 13px; cursor: not-allowed; }
+  .summary .row { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin-bottom: 10px; color: #405064; }
+  .summary .row strong { color: #1c2b3a; }
+  .summary .divider { border-top: 1px dashed #d7e0ea; margin: 14px 0; }
+  .summary .total { display: flex; justify-content: space-between; font-size: 17px; font-weight: 700; color: #0b6b3a; }
+  .summary .note { margin-top: 14px; font-size: 12px; color: #6c7a89; line-height: 1.5; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .form-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="demoFixtureBanner" class="fixture-banner">
+  <strong>DEMO FIXTURE</strong> &mdash; this traveller-details booking page is served locally by the Selenium framework because MakeMyTrip's booking route blocks automated browsers.
+  The real <code>/flight/booking?...</code> URL is preserved in the address bar.
+</div>
+
+<header class="topbar">
+  <div class="brand">make<span>my</span>trip <small style="font-weight:400;opacity:.75;font-size:13px;">&nbsp;| Flights</small></div>
+  <div class="tag">Local demo fixture &mdash; sample data</div>
+</header>
+
+<main class="container">
+  <div class="stepper" aria-label="Booking progress">
+    <span class="step done">1. Search &#10003;</span><span class="arrow">&rarr;</span>
+    <span class="step done">2. Results &amp; Fare &#10003;</span><span class="arrow">&rarr;</span>
+    <span class="step current">3. Traveller Details</span><span class="arrow">&rarr;</span>
+    <span class="step stop">4. Payment &mdash; not automated</span>
+  </div>
+
+  <div class="layout">
+    <section class="card">
+      <h1>Traveller Details</h1>
+      <p class="sub">Review your booking and add traveller information. This page is shown to demonstrate that the automation reached the booking stage.</p>
+      <div class="stop-banner">
+        <strong>Automation stops on this page.</strong> No traveller details are submitted, no payment information is entered and no ticket is booked.
+      </div>
+
+      <h2>Add New Traveller</h2>
+      <div class="form-grid">
+        <div class="field"><label for="firstName">First &amp; Middle Name</label><input id="firstName" type="text" placeholder="Disabled in demo" disabled></div>
+        <div class="field"><label for="lastName">Last Name</label><input id="lastName" type="text" placeholder="Disabled in demo" disabled></div>
+        <div class="field"><label for="gender">Gender</label><select id="gender" disabled><option>Select</option></select></div>
+        <div class="field"><label for="mobile">Mobile Number</label><input id="mobile" type="text" placeholder="Disabled in demo" disabled></div>
+      </div>
+      <button type="button" class="add-btn" disabled>+ ADD NEW ADULT</button>
+    </section>
+
+    <aside class="card summary">
+      <h2 style="margin-top:0;">Fare Summary</h2>
+      <div class="row"><span>Route</span><strong id="sumRoute">--</strong></div>
+      <div class="row"><span>Date</span><strong id="sumDate">--</strong></div>
+      <div class="row"><span>Travellers</span><strong id="sumPax">--</strong></div>
+      <div class="row"><span>Cabin</span><strong id="sumCabin">--</strong></div>
+      <div class="row"><span>Airline</span><strong id="sumAirline">--</strong></div>
+      <div class="row"><span>Fare type</span><strong id="sumFare">--</strong></div>
+      <div class="divider"></div>
+      <div class="row"><span>Base fare</span><strong id="sumBase">--</strong></div>
+      <div class="row"><span>Taxes &amp; fees</span><strong id="sumTax">--</strong></div>
+      <div class="divider"></div>
+      <div class="total"><span>Total</span><span id="sumTotal">--</span></div>
+      <div class="note">Sample prices for the local demo fixture. Nothing is charged and no booking is created.</div>
+    </aside>
+  </div>
+</main>
+
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var cityNames = {
+    DEL: "Delhi", BOM: "Mumbai", BLR: "Bengaluru", MAA: "Chennai", CCU: "Kolkata",
+    HYD: "Hyderabad", GOI: "Goa", PNQ: "Pune", AMD: "Ahmedabad", COK: "Kochi"
+  };
+  function city(code) { return cityNames[code] || code; }
+  function formatDate(raw) {
+    var m = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!m) return raw;
+    return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]))
+      .toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+  }
+  function setText(id, value) { document.getElementById(id).textContent = value; }
+
+  var rawItinerary = params.get("itinerary") || "";
+  var segments = rawItinerary.split("_").filter(Boolean).map(function (s) {
+    return s.split("-");
+  }).filter(function (parts) { return parts.length === 3; });
+  if (segments.length > 0) {
+    setText("sumRoute", city(segments[0][0]) + " (" + segments[0][0] + ") \u2192 " + city(segments[0][1]) + " (" + segments[0][1] + ")");
+    setText("sumDate", formatDate(segments[0][2].slice(0, 10)));
+  }
+  var paxMatch = (params.get("paxType") || "A-1_C-0_I-0").match(/A-(\d+)_C-(\d+)_I-(\d+)/);
+  if (paxMatch) {
+    var parts = [paxMatch[1] + (paxMatch[1] === "1" ? " Adult" : " Adults")];
+    if (Number(paxMatch[2]) > 0) parts.push(paxMatch[2] + (paxMatch[2] === "1" ? " Child" : " Children"));
+    if (Number(paxMatch[3]) > 0) parts.push(paxMatch[3] + (paxMatch[3] === "1" ? " Infant" : " Infants"));
+    setText("sumPax", parts.join(", "));
+  }
+  var cabins = { E: "Economy", PE: "Premium Economy", B: "Business", F: "First Class" };
+  setText("sumCabin", cabins[params.get("cabinClass")] || "Economy");
+  setText("sumAirline", params.get("airline") || "IndiGo");
+  setText("sumFare", (params.get("fare") || "Saver") + " Fare");
+  var base = Number(params.get("price") || 4899);
+  var taxes = Math.round(base * 0.14);
+  var fmt = function (n) { return "\u20b9" + n.toLocaleString("en-IN"); };
+  setText("sumBase", fmt(base));
+  setText("sumTax", fmt(taxes));
+  setText("sumTotal", fmt(base + taxes));
+})();
+</script>
+</body>
+</html>

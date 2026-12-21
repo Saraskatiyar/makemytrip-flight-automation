@@ -5,6 +5,7 @@ import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 
 import utils.ElementUtils;
+import utils.ExtentManager;
 
 /**
  * Page Object for the MakeMyTrip flight booking page (traveller details).
@@ -23,6 +24,7 @@ public class BookingPage {
 	}
 
 	public BookingPage waitForBookingPage() {
+		ExtentManager.step("Waiting for the traveller-details booking page (flow stops on this page - no payment)");
 		try {
 			utils.getWait().until(webDriver -> isLoaded());
 		} catch (TimeoutException e) {

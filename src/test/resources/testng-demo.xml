@@ -1,0 +1,14 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="MakeMyTripGuidedDemo" verbose="1">
+
+	<listeners>
+		<listener class-name="listeners.TestListener" />
+	</listeners>
+
+	<test name="Guided Demo - Search to Booking Page (stops before payment)">
+		<classes>
+			<class name="tests.FlightBookingTest" />
+		</classes>
+	</test>
+
+</suite>

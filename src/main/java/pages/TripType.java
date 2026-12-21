@@ -1,16 +1,22 @@
 package pages;
 
 public enum TripType {
-	ONE_WAY("oneWayTrip", "O"),
-	ROUND_TRIP("roundTrip", "R"),
-	MULTI_CITY("mulitiCityTrip", "M");
+	ONE_WAY("One Way", "oneWayTrip", "O"),
+	ROUND_TRIP("Round Trip", "roundTrip", "R"),
+	MULTI_CITY("Multi City", "mulitiCityTrip", "M");
 
+	private final String label;
 	private final String dataCy;
 	private final String urlCode;
 
-	TripType(String dataCy, String urlCode) {
+	TripType(String label, String dataCy, String urlCode) {
+		this.label = label;
 		this.dataCy = dataCy;
 		this.urlCode = urlCode;
+	}
+
+	public String getLabel() {
+		return label;
 	}
 
 	public String getDataCy() {

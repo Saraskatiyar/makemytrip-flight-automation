@@ -9,6 +9,7 @@ import org.openqa.selenium.WebElement;
 
 import exceptions.SiteBlockedException;
 import utils.ElementUtils;
+import utils.ExtentManager;
 
 /**
  * Page Object for the MakeMyTrip flight results page.
@@ -44,6 +45,7 @@ public class FlightResultsPage {
 	 * placeholder has rendered.
 	 */
 	public void waitForOutcome() {
+		ExtentManager.step("Inspecting the /flight/search response: looking for flight cards or the anti-bot placeholder");
 		try {
 			utils.getWait().until(webDriver -> isBotChallengePage() || isResultsLoaded());
 		} catch (TimeoutException e) {
@@ -63,6 +65,15 @@ public class FlightResultsPage {
 				return true;
 			}
 			return body.length() < 20 && driver.getPageSource().contains("<pre>200-OK</pre>");
+		} catch (RuntimeException e) {
+			return false;
+		}
+	}
+
+	/** True when the framework is showing its clearly-labelled local demo results page. */
+	public boolean isFixturePage() {
+		try {
+			return !driver.findElements(By.id("demoFixtureBanner")).isEmpty();
 		} catch (RuntimeException e) {
 			return false;
 		}
@@ -122,6 +133,7 @@ public class FlightResultsPage {
 
 	/** Expands the fare options of the first flight in the results list. */
 	public FlightResultsPage openFareOptionsForFirstFlight() {
+		ExtentManager.step("Clicking 'View Fares' on the first flight in the results list");
 		List<WebElement> buttons = driver.findElements(VIEW_FARES);
 		for (WebElement button : buttons) {
 			try {
@@ -139,6 +151,7 @@ public class FlightResultsPage {
 
 	/** Selects the first available fare and proceeds towards the booking page. */
 	public FlightResultsPage selectFirstFare() {
+		ExtentManager.step("Clicking 'Book Now' on the first fare option");
 		List<WebElement> buttons = driver.findElements(BOOK_NOW);
 		for (WebElement button : buttons) {
 			try {
