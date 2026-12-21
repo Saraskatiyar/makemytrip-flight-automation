@@ -2,7 +2,7 @@
 
 A Selenium + Java + TestNG automation framework built with the Page Object Model (POM) to automate the **flight search flow on [makemytrip.com](https://www.makemytrip.com/flights/)**.
 
-The framework drives the real MakeMyTrip flights page: trip type, city autosuggest, date picker, travellers, cabin class, and search submission. A booking-flow test is also included that continues from the results page through fare selection to the traveller-details booking page (stopping before payment). See [Live-site limitation](#live-site-limitation-important) below.
+The framework drives the real MakeMyTrip flights page: trip type, city autosuggest, date picker, travellers, cabin class, and search submission. A booking-flow test is also included that continues from the results page through fare selection to the traveller-details booking page (stopping before payment).
 
 ## Tech Stack
 
