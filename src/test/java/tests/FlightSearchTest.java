@@ -2,6 +2,7 @@ package tests;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -27,7 +28,7 @@ public class FlightSearchTest extends BaseTest {
 	private static final DateTimeFormatter URL_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 	private static final DateTimeFormatter HUMAN_DATE = DateTimeFormatter.ofPattern("EEE, dd MMM yyyy", Locale.ENGLISH);
 
-	@Test(priority = 1, retryAnalyzer = RetryAnalyzer.class, description = "Swap cities control exchanges the origin and destination selected in the search form")
+	@Test(priority = 1, groups = { "live", "smoke" }, retryAnalyzer = RetryAnalyzer.class, description = "Swap cities control exchanges the origin and destination selected in the search form")
 	public void testSwapCities() {
 		FlightsHomePage home = new FlightsHomePage(driver).open();
 		home.selectFromCity("Delhi", "DEL");
@@ -54,7 +55,7 @@ public class FlightSearchTest extends BaseTest {
 		ExtentManager.pass("Swap verified: origin is now Mumbai and destination is now Delhi");
 	}
 
-	@Test(priority = 2, dataProvider = "oneWaySearchData", dataProviderClass = FlightDataProvider.class, retryAnalyzer = RetryAnalyzer.class, description = "One-way flight search builds the correct itinerary, trip type, passenger and cabin query parameters")
+	@Test(priority = 2, groups = { "live", "smoke", "regression" }, dataProvider = "oneWaySearchData", dataProviderClass = FlightDataProvider.class, retryAnalyzer = RetryAnalyzer.class, description = "One-way flight search builds the correct itinerary, trip type, passenger and cabin query parameters")
 	public void testOneWayFlightSearch(Map<String, Object> data) {
 		String fromCity = String.valueOf(data.get("fromCity"));
 		String fromCode = String.valueOf(data.get("fromCode"));
@@ -86,7 +87,7 @@ public class FlightSearchTest extends BaseTest {
 		logResultsOutcome();
 	}
 
-	@Test(priority = 3, dataProvider = "roundTripSearchData", dataProviderClass = FlightDataProvider.class, retryAnalyzer = RetryAnalyzer.class, description = "Round-trip search with 2 adults, 1 child and Business class builds the correct itinerary and passenger query parameters")
+	@Test(priority = 3, groups = { "live", "regression" }, dataProvider = "roundTripSearchData", dataProviderClass = FlightDataProvider.class, retryAnalyzer = RetryAnalyzer.class, description = "Round-trip search with 2 adults, 1 child and Business class builds the correct itinerary and passenger query parameters")
 	public void testRoundTripFlightSearchWithTravellersAndBusinessClass(Map<String, Object> data) {
 		String fromCity = String.valueOf(data.get("fromCity"));
 		String fromCode = String.valueOf(data.get("fromCode"));
@@ -135,6 +136,63 @@ public class FlightSearchTest extends BaseTest {
 				"Passengers = " + adults + " adult(s), " + children + " child(ren), " + infants + " infant(s)");
 		verifyUrlContains(url, "cabinClass=" + data.get("cabinCode"),
 				"Cabin class = " + cabinClass.getLabel() + " (cabinClass=" + data.get("cabinCode") + ")");
+		verifyUrlContains(url, "intl=false", "Domestic itinerary (intl=false)");
+
+		logResultsOutcome();
+	}
+
+	@Test(priority = 4, groups = { "live", "smoke", "regression" }, dataProvider = "multiCitySearchData", dataProviderClass = FlightDataProvider.class, retryAnalyzer = RetryAnalyzer.class, description = "Multi-city search adds/removes a leg, fills the second leg and builds the two-leg itinerary with tripType=M")
+	public void testMultiCityFlightSearch(Map<String, Object> data) {
+		@SuppressWarnings("unchecked")
+		List<Map<String, Object>> legs = (List<Map<String, Object>>) data.get("legs");
+		Map<String, Object> leg1 = legs.get(0);
+		Map<String, Object> leg2 = legs.get(1);
+		String leg1From = String.valueOf(leg1.get("fromCode"));
+		String leg1To = String.valueOf(leg1.get("toCode"));
+		String leg2From = String.valueOf(leg2.get("fromCode"));
+		String leg2To = String.valueOf(leg2.get("toCode"));
+		String leg2City = String.valueOf(leg2.get("toCity"));
+		LocalDate leg1Date = LocalDate.now().plusDays(intValue(leg1.get("departureOffsetDays")));
+		LocalDate leg2Date = LocalDate.now().plusDays(intValue(leg2.get("departureOffsetDays")));
+		ExtentManager.result("Scenario: Multi-city " + leg1From + " -> " + leg1To + " (" + leg1Date.format(HUMAN_DATE)
+				+ ") then " + leg2From + " -> " + leg2To + " (" + leg2Date.format(HUMAN_DATE) + "), 1 adult, Economy");
+
+		FlightsHomePage home = new FlightsHomePage(driver).open();
+		home.selectTripType(TripType.MULTI_CITY);
+		Assert.assertTrue(home.isTripTypeSelected(TripType.MULTI_CITY), "Multi City tab should be selected");
+		Assert.assertEquals(home.getMultiCityLegCount(), 2, "Multi-city form should start with two legs");
+
+		// Exercise the third-leg add/remove controls before filling the itinerary.
+		home.addAnotherCity();
+		Assert.assertEquals(home.getMultiCityLegCount(), 3, "Adding another city should create a third leg");
+		Assert.assertTrue(home.isMultiCityLegPresent(2), "Third multi-city leg should be visible");
+		ExtentManager.pass("Add another city created a third multi-city leg");
+		home.removeMultiCityLeg(2);
+		Assert.assertEquals(home.getMultiCityLegCount(), 2, "Removing the third leg should leave two legs");
+		Assert.assertFalse(home.isMultiCityLegPresent(2), "Third multi-city leg should be removed");
+		ExtentManager.pass("Remove city control removed the third leg and restored the two-leg form");
+
+		// Fill both legs and their dates on the live site.
+		home.selectMultiCityDate(0, leg1Date);
+		home.selectMultiCityDestination(1, leg2City, leg2To);
+		Assert.assertTrue(
+				home.getMultiCityFieldValue(1, false).toLowerCase(Locale.ENGLISH).contains(leg2City.toLowerCase(Locale.ENGLISH)),
+				"Second leg destination should show " + leg2City);
+		ExtentManager.pass("Second leg destination set to " + leg2City + " (" + leg2To + ")");
+		home.selectMultiCityDate(1, leg2Date);
+		ExtentManager.attachScreenshot(driver, "Form filled - multi-city " + leg1From + "-" + leg1To + "-" + leg2To);
+
+		enableResultsFixture();
+		String url = home.search();
+		ExtentManager.result("Search URL: " + url);
+
+		String expectedItinerary = "itinerary=" + leg1From + "-" + leg1To + "-" + leg1Date.format(URL_DATE) + "_"
+				+ leg2From + "-" + leg2To + "-" + leg2Date.format(URL_DATE);
+		verifyUrlContains(url, "/flight/search", "Results route /flight/search");
+		verifyUrlContains(url, expectedItinerary, "Multi-city itinerary " + expectedItinerary);
+		verifyUrlContains(url, "tripType=M", "Trip type = Multi City (tripType=M)");
+		verifyUrlContains(url, "paxType=A-1_C-0_I-0", "Passengers = 1 adult, 0 children, 0 infants");
+		verifyUrlContains(url, "cabinClass=E", "Cabin class = Economy (cabinClass=E)");
 		verifyUrlContains(url, "intl=false", "Domestic itinerary (intl=false)");
 
 		logResultsOutcome();

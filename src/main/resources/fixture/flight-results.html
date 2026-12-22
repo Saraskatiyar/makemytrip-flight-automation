@@ -133,8 +133,14 @@
       city(first.from) + " (" + first.from + ") \u2192 " + city(first.to) + " (" + first.to + ")";
     var metaParts = [formatDate(first.date), tripTypes[tripType] || tripType, cabin, paxLabel(pax)];
     if (segments[1]) {
-      metaParts.push("Return: " + city(segments[1].from) + " (" + segments[1].from + ") \u2192 "
-        + city(segments[1].to) + " (" + segments[1].to + ") on " + formatDate(segments[1].date));
+      if (tripType === "M") {
+        metaParts.push("Legs: " + segments.map(function (s) {
+          return city(s.from) + " (" + s.from + ") \u2192 " + city(s.to) + " (" + s.to + ") on " + formatDate(s.date);
+        }).join(" | "));
+      } else {
+        metaParts.push("Return: " + city(segments[1].from) + " (" + segments[1].from + ") \u2192 "
+          + city(segments[1].to) + " (" + segments[1].to + ") on " + formatDate(segments[1].date));
+      }
     }
     document.getElementById("tripMeta").textContent = metaParts.join("  \u00b7  ");
     document.getElementById("paxPill").textContent = paxLabel(pax) + " \u00b7 " + cabin;

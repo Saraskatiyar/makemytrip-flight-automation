@@ -28,6 +28,11 @@ public class FlightDataProvider {
 		return rowsFor("roundTripSearches");
 	}
 
+	@DataProvider(name = "multiCitySearchData")
+	public static Object[][] multiCitySearchData() {
+		return rowsFor("multiCitySearches");
+	}
+
 	private static Object[][] rowsFor(String key) {
 		try (InputStream input = FlightDataProvider.class.getClassLoader()
 				.getResourceAsStream("flightSearchData.json")) {

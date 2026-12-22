@@ -33,7 +33,7 @@ public class FlightBookingTest extends BaseTest {
 			+ "validated, but the results/fare/booking pages cannot be exercised from an automated browser while "
 			+ "Akamai blocks the session.";
 
-	@Test(retryAnalyzer = RetryAnalyzer.class, description = "Search a one-way Delhi to Mumbai flight, choose a fare and reach the booking page without making a payment")
+	@Test(groups = { "live", "e2e", "regression" }, retryAnalyzer = RetryAnalyzer.class, description = "Search a one-way Delhi to Mumbai flight, choose a fare and reach the booking page without making a payment")
 	public void testFlightSearchToBookingPage() {
 		LocalDate departure = LocalDate.now().plusDays(10);
 		ExtentManager.result("Goal: walk the full booking journey (search -> results -> fares -> traveller details), but STOP before payment.");

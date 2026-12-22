@@ -79,5 +79,44 @@
 				</plugins>
 			</build>
 		</profile>
+
+		<!-- Offline response/booking fixture regression suite, headless and CI-friendly:
+		     .\mvnw.cmd test -Pfixture -->
+		<profile>
+			<id>fixture</id>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<version>3.5.2</version>
+						<configuration>
+							<suiteXmlFiles>
+								<suiteXmlFile>src/test/resources/testng-fixture.xml</suiteXmlFile>
+							</suiteXmlFiles>
+							<systemPropertyVariables>
+								<headless>true</headless>
+							</systemPropertyVariables>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+
+		<!-- TestNG group shortcuts (see the groups= attributes on the test methods):
+		     .\mvnw.cmd test -Psmoke      short live smoke subset
+		     .\mvnw.cmd test -Pnegative   live validation/negative scenarios only -->
+		<profile>
+			<id>smoke</id>
+			<properties>
+				<groups>smoke</groups>
+			</properties>
+		</profile>
+		<profile>
+			<id>negative</id>
+			<properties>
+				<groups>negative</groups>
+			</properties>
+		</profile>
 	</profiles>
 </project>

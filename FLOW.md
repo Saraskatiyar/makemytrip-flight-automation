@@ -5,8 +5,8 @@ This document explains, in plain English, what happens when the project runs —
 ## 1. The Big Picture
 
 ```text
-testng.xml
-  └── FlightSearchTest / FlightBookingTest   (both extend BaseTest)
+testng.xml (live, visible Chrome)
+  └── FlightSearchTest / FlightValidationTest / FlightBookingTest (all extend BaseTest)
         |
         |  @BeforeMethod: DriverFactory starts a fresh visible Chrome
         |
@@ -16,8 +16,17 @@ testng.xml
         |
         ├── 2. Fill the search form on the LIVE site
         |        Trip type -> From city -> To city -> Dates
-        |        -> Travellers & cabin class (round-trip scenario)
+        |        -> Travellers & cabin class
+        |        Round-trip adds travellers/cabin; multi-city adds/removes a
+        |        third leg and fills both legs' cities and dates.
         |        Each action is logged as [STEP n] and the element is outlined in orange
+        |
+        ├── 2b. Validation scenarios (FlightValidationTest; no results page needed)
+        |        Same origin/destination -> inline error "From & To airports
+        |          cannot be the same", URL stays on /flights
+        |        Unknown city query -> 0 autosuggest rows, origin unchanged
+        |        Past/pre-departure dates -> disabled calendar cells
+        |        Infants > adults -> "Number of infants cannot be more than adults"
         |
         ├── 3. home.search()
         |        Clicks SEARCH and waits for the real /flight/search URL
@@ -47,15 +56,31 @@ testng.xml
         |
         └── FlightBookingTest stops here (and would auto-skip if the fixture is
             turned off with -DlocalResultsFixture=false and the real 200-OK page appears)
+
+testng-fixture.xml (-Pfixture, headless, no live site)
+  └── FixtureFlowTest (extends BaseTest)
+        |
+        ├── openFixturePage(pathAndQuery)
+        |        Installs the same NetworkInterceptor and navigates directly to
+        |        https://www.makemytrip.com/flight/search?... or the fixture's
+        |        OWN "Book Now" link (/flight/booking?...)
+        |        The real MakeMyTrip URL stays in the address bar; the intercept
+        |        returns the clearly-labelled local DEMO FIXTURE page.
+        |
+        └── Asserts query parsing (route/date/trip type/pax/cabin, single and
+            round-trip), multi-city Legs line, fare-panel single-open toggle,
+            booking fare summary arithmetic and disabled traveller controls.
 ```
 
 ## 2. What Is Real vs What Is a Local Fixture
 
 | Part of the flow | Source | Notes |
 | --- | --- | --- |
-| Flights landing page, popup close, trip type, city autosuggest, date picker, travellers, cabin class, SEARCH click | **Live makemytrip.com** | Filled and submitted in real Chrome |
-| `/flight/search?...` URL created by MakeMyTrip | **Live** | Verified by assertions (itinerary, trip type, pax, cabin, intl) |
+| Flights landing page, popup close, trip type, city autosuggest, date picker, travellers, cabin class, multi-city add/remove, SEARCH click | **Live makemytrip.com** | Filled and submitted in real Chrome |
+| `/flight/search?...` URL created by MakeMyTrip | **Live** | Verified by assertions (itinerary, trip type, pax, cabin, intl) — including two-leg multi-city (`tripType=M`) |
+| Client-side validation messages (same city, unknown city, disabled dates, infant > adult) | **Live makemytrip.com** | Verified by `FlightValidationTest`; messages/wording can change if MakeMyTrip updates its site |
 | Results page, fare options, traveller-details booking page | **Clearly-labelled local demo fixture** | Served by `fixture/DemoSiteFixture` only when the browser requests `/flight/search` or `/flight/booking`. A yellow "DEMO FIXTURE" banner is visible on the page. Sample airlines/prices are not real MakeMyTrip data. |
+| Offline fixture regression suite (`-Pfixture`) | **Clearly-labelled local demo fixture only** | `FixtureFlowTest` navigates directly to `/flight/search?...` with the interceptor installed; no live MakeMyTrip request is made, so it runs headless in CI. |
 | Real MakeMyTrip results/booking | **Blocked by MakeMyTrip/Akamai** | Real site returns a 6-byte `200-OK` placeholder to automated browsers on that route. |
 
 Nothing is submitted on the booking page, and no payment or real booking ever happens.
@@ -67,6 +92,21 @@ If you want to see the real site behaviour instead of the fixture (for example, 
 ```
 
 Then `FlightBookingTest` detects the `200-OK` placeholder and skips with an explicit reason and screenshot instead of failing falsely.
+
+To test only the labelled fixture pages (headless, deterministic, no live landing page):
+
+```powershell
+.\mvnw.cmd test -Pfixture
+```
+
+The `fixture` Maven profile runs `testng-fixture.xml` (`FixtureFlowTest`) with `headless=true`. The GitHub Actions workflow `.github/workflows/fixture-ci.yml` runs the same command and uploads `test-output/ExtentReport.html`, `screenshots/` and `target/surefire-reports/` as the `fixture-test-report` artifact.
+
+## 2b. Live Scenarios at a Glance
+
+- `FlightSearchTest` (`live`, `smoke`, `regression`): swap cities; data-driven one-way searches; round-trip with travellers + Business; multi-city (`Delhi → Bengaluru → Goa`) that adds/removes a third leg, fills the second leg and asserts `itinerary=DEL-BLR-…_BLR-GOI-…&tripType=M`.
+- `FlightValidationTest` (`live`, `negative`, `regression`): same origin/destination inline error; unknown city shows no suggestions; past and return-before-departure dates disabled; infants cannot outnumber adults.
+- `FlightBookingTest` (`live`, `e2e`, `regression`): guided search → results → fares → traveller details (stops before payment).
+- Run subsets with `.\mvnw.cmd test -Psmoke` or `.\mvnw.cmd test -Pnegative`.
 
 ## 3. What You See When the Demo Runs
 
@@ -130,11 +170,15 @@ In the browser, the visible Chrome window outlines each element in orange before
 The project is a standard Maven + TestNG Selenium project:
 
 ```text
-pom.xml                       Maven build file: Selenium 4.55, TestNG 7.8, ExtentReports, Jackson
+pom.xml                       Maven build file: Selenium 4.55, TestNG 7.8, ExtentReports, Jackson;
+                              profiles: demo, fixture, smoke, negative
+.github/workflows/            fixture-ci.yml: headless fixture suite + uploaded report artifacts
 src/main/java/...             Page objects, utilities, demo fixture server
 src/main/resources/...        config.properties + local fixture HTML pages
-src/test/java/...             BaseTest, tests, listeners, data provider
-src/test/resources/...        testng.xml, testng-demo.xml, flightSearchData.json
+src/test/java/...             BaseTest, tests (FlightSearchTest, FlightValidationTest,
+                              FlightBookingTest, FixtureFlowTest), listeners, data provider
+src/test/resources/...        testng.xml, testng-demo.xml, testng-fixture.xml,
+                              flightSearchData.json
 test-output/ExtentReport.html Generated report (git-ignored)
 screenshots/                  Generated milestone/failure screenshots (git-ignored)
 ```
@@ -144,6 +188,9 @@ screenshots/                  Generated milestone/failure screenshots (git-ignor
   ```powershell
   mvn test
   mvn test -Pdemo
+  mvn test -Pfixture
+  mvn test -Psmoke
+  mvn test -Pnegative
   ```
 - In IntelliJ IDEA / Eclipse: import as a Maven project, then run `src/test/resources/testng.xml` (or `testng-demo.xml`) with the TestNG plugin.
 
@@ -151,10 +198,12 @@ screenshots/                  Generated milestone/failure screenshots (git-ignor
 
 | Class | Responsibility |
 | --- | --- |
-| `tests.BaseTest` | Starts Chrome before each test, lazily installs the local results fixture before search, closes Chrome after each test |
-| `tests.FlightSearchTest` | Swap cities, one-way search URL checks, round-trip with travellers/Business URL checks |
+| `tests.BaseTest` | Starts Chrome before each test, lazily installs the local results fixture before search (or immediately via `openFixturePage`), closes Chrome after each test |
+| `tests.FlightSearchTest` | Swap cities, one-way search URL checks, round-trip with travellers/Business URL checks, multi-city two-leg search + add/remove third leg |
+| `tests.FlightValidationTest` | Live client-side validation: same origin/destination, unknown city, past/pre-departure dates, infant > adult limit |
+| `tests.FixtureFlowTest` | Offline regression suite for the labelled fixture pages: query parsing variants, multi-city legs, fare toggle, booking summary + disabled fields (no payment) |
 | `tests.FlightBookingTest` | Guided end-to-end flow: search -> results -> fares -> traveller details (stops before payment) |
-| `pages.FlightsHomePage` | Live landing page and search form interactions (trip type, city autosuggest, dates, travellers, cabin, search) |
+| `pages.FlightsHomePage` | Live landing page and search form interactions (trip type, city autosuggest, dates, travellers, cabin, multi-city legs, search, validation helpers) |
 | `pages.FlightResultsPage` | Results page detection, anti-bot detection, View Fares / Book Now interactions |
 | `pages.BookingPage` | Detects the traveller-details booking page; never submits anything |
 | `fixture.DemoSiteFixture` | Serves the clearly-labelled local results/booking fixture pages when MakeMyTrip blocks `/flight/search` |
@@ -167,11 +216,11 @@ screenshots/                  Generated milestone/failure screenshots (git-ignor
 
 ## 7. Short Interview Explanation
 
-> "This is a Selenium + Java + TestNG framework using the Page Object Model against the real MakeMyTrip flights page. It fills the live search form — trip type, city autosuggest with airport-code matching, calendar dates, travellers and cabin class — and verifies the generated `/flight/search` URL for itinerary, trip type, passenger breakdown and cabin class. While testing live I found MakeMyTrip's Akamai protection returns a bare `200-OK` page to automated browsers on the results route. Rather than bypass it, I intercept only that document request and serve a clearly-labelled local demo results and booking fixture, so the full results → fares → traveller-details flow can be demonstrated deterministically. The test stops on the traveller-details page — no payment is automated and no booking is made. Demo mode highlights each element and prints numbered steps to both the console and the Extent report."
+> "This is a Selenium + Java + TestNG framework using the Page Object Model against the real MakeMyTrip flights page. It fills the live search form — trip type, city autosuggest with airport-code matching, calendar dates, travellers and cabin class, including multi-city legs — and verifies the generated `/flight/search` URL for itinerary, trip type, passenger breakdown and cabin class. It also verifies MakeMyTrip's own client-side validation: the same-city error, unknown city with no suggestions, disabled past/pre-departure dates and the infant-vs-adult limit. While testing live I found MakeMyTrip's Akamai protection returns a bare `200-OK` page to automated browsers on the results route. Rather than bypass it, I intercept only that document request and serve a clearly-labelled local demo results and booking fixture, so the full results → fares → traveller-details flow can be demonstrated deterministically. A separate headless `-Pfixture` suite tests those labelled fixture pages directly through the same interceptor — no live site needed — and runs in GitHub Actions, uploading the Extent report, screenshots and Surefire results. The flow stops on the traveller-details page — no payment is automated and no booking is made. Demo mode highlights each element and prints numbered steps to both the console and the Extent report."
 
 ## 8. Troubleshooting
 
 - **Don't close the Chrome window while tests are running.** The framework opens and closes Chrome itself for each scenario; closing it mid-run causes an `invalid session id` / `no such window` error and a failed/retried test.
 - **Run with visible Chrome (default).** MakeMyTrip does not render the flight search widget in headless Chrome, so `-Dheadless=true` will time out waiting for the search form.
-- **The suite takes about 2–3 minutes with demo pauses.** For a shorter run: `.\mvnw.cmd test -DdemoMode=false` (no highlights/pauses) or `.\mvnw.cmd test -Pdemo` (single guided scenario, about 40–45 seconds).
+- **The full live suite takes about 6 minutes with demo pauses** (10 scenarios). For shorter runs: `.\mvnw.cmd test -DdemoMode=false` (no highlights/pauses), `.\mvnw.cmd test -Pdemo` (single guided scenario, about 40–45 seconds), `.\mvnw.cmd test -Psmoke` (3 live smoke scenarios) or `.\mvnw.cmd test -Pnegative` (4 validation scenarios). For a deterministic, headless, offline run use `.\mvnw.cmd test -Pfixture` (about 10 seconds).
 - **Extent report:** open `test-output/ExtentReport.html` (screenshots are embedded, so the single HTML file is self-contained).

@@ -5,9 +5,10 @@
 		<listener class-name="listeners.TestListener" />
 	</listeners>
 
-	<test name="MakeMyTrip Flight Search and Booking Flow">
+	<test name="MakeMyTrip Flight Search, Validation and Booking Flow">
 		<classes>
 			<class name="tests.FlightSearchTest" />
+			<class name="tests.FlightValidationTest" />
 			<class name="tests.FlightBookingTest" />
 		</classes>
 	</test>

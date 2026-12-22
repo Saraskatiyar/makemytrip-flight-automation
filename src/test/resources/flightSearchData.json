@@ -42,5 +42,31 @@
       "cabinClass": "BUSINESS",
       "cabinCode": "B"
     }
+  ],
+  "multiCitySearches": [
+    {
+      "testName": "Delhi to Bengaluru to Goa multi-city (1 adult, Economy)",
+      "legs": [
+        {
+          "fromCity": "Delhi",
+          "fromCode": "DEL",
+          "toCity": "Bengaluru",
+          "toCode": "BLR",
+          "departureOffsetDays": 8
+        },
+        {
+          "fromCity": "Bengaluru",
+          "fromCode": "BLR",
+          "toCity": "Goa",
+          "toCode": "GOI",
+          "departureOffsetDays": 13
+        }
+      ],
+      "adults": 1,
+      "children": 0,
+      "infants": 0,
+      "cabinClass": "ECONOMY",
+      "cabinCode": "E"
+    }
   ]
 }

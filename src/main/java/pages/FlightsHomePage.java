@@ -3,10 +3,13 @@ package pages;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -202,6 +205,127 @@ public class FlightsHomePage {
 		return this;
 	}
 
+	// ===================== MULTI-CITY =====================
+
+	/**
+	 * Fills the "To" city of a multi-city leg (0-based index). The leg's From
+	 * city is either a MakeMyTrip default or carried over from the previous leg.
+	 */
+	public FlightsHomePage selectMultiCityDestination(int legIndex, String city, String airportCode) {
+		return selectMultiCityCity(legIndex, false, city, airportCode);
+	}
+
+	/** Fills the "From" city of a multi-city leg (0-based index). */
+	public FlightsHomePage selectMultiCityOrigin(int legIndex, String city, String airportCode) {
+		return selectMultiCityCity(legIndex, true, city, airportCode);
+	}
+
+	private FlightsHomePage selectMultiCityCity(int legIndex, boolean origin, String city, String airportCode) {
+		String fieldId = (origin ? "fromAnotherCity" : "toAnotherCity") + legIndex;
+		String placeholder = origin ? "From" : "To";
+		String cityToken = city.trim().toLowerCase(Locale.ENGLISH);
+		String codeSuffix = airportCode != null && !airportCode.isBlank() ? " (" + airportCode + ")" : "";
+		ExtentManager.step("Choosing " + (origin ? "origin" : "destination") + " for multi-city leg " + (legIndex + 1)
+				+ ": " + city + codeSuffix);
+
+		for (int attempt = 1; attempt <= 2; attempt++) {
+			utils.click(visibleElement(By.cssSelector("label[for='" + fieldId + "']")));
+			By inputLocator = origin ? FROM_CITY_INPUT : TO_CITY_INPUT;
+			WebElement cityInput = utils.waitForVisible(inputLocator);
+			utils.type(cityInput, city);
+			utils.sleep(400);
+
+			String pickedText = pickSuggestion(city, airportCode);
+			ExtentManager.step("Picked airport suggestion: " + pickedText);
+			utils.sleep(1200);
+
+			String selected = getMultiCityFieldValue(legIndex, origin);
+			if (selected != null && selected.toLowerCase(Locale.ENGLISH).contains(cityToken)) {
+				return this;
+			}
+			ExtentManager.warn("Multi-city leg " + (legIndex + 1) + " " + placeholder + " field shows '" + selected
+					+ "' instead of " + city + codeSuffix + " - retrying selection (attempt " + attempt + " of 2)");
+		}
+		throw new IllegalStateException("Could not select multi-city leg " + (legIndex + 1) + " " + placeholder + " city "
+				+ city + codeSuffix + " - field still shows '" + getMultiCityFieldValue(legIndex, origin) + "'");
+	}
+
+	public String getMultiCityFieldValue(int legIndex, boolean origin) {
+		String fieldId = (origin ? "fromAnotherCity" : "toAnotherCity") + legIndex;
+		WebElement field = visibleElement(By.id(fieldId));
+		return field.getAttribute("value");
+	}
+
+	public boolean isMultiCityLegPresent(int legIndex) {
+		try {
+			WebElement from = visibleElement(By.id("fromAnotherCity" + legIndex));
+			WebElement to = visibleElement(By.id("toAnotherCity" + legIndex));
+			return from.isDisplayed() && to.isDisplayed();
+		} catch (RuntimeException e) {
+			return false;
+		}
+	}
+
+	/** Number of distinct visible multi-city legs currently on the form. */
+	public int getMultiCityLegCount() {
+		Set<String> visibleIds = new HashSet<>();
+		for (WebElement input : driver.findElements(By.cssSelector("input[id^='fromAnotherCity']"))) {
+			try {
+				if (input.isDisplayed()) {
+					visibleIds.add(input.getAttribute("id"));
+				}
+			} catch (RuntimeException ignored) {
+				// Element re-rendered.
+			}
+		}
+		return visibleIds.size();
+	}
+
+	/**
+	 * Clicks the visible "+ ADD ANOTHER CITY" button. MakeMyTrip renders a
+	 * hidden carousel clone of the form as well, so only displayed buttons are
+	 * considered.
+	 */
+	public FlightsHomePage addAnotherCity() {
+		ExtentManager.step("Clicking '+ ADD ANOTHER CITY' to add a third multi-city leg");
+		WebElement button = firstVisible(By.cssSelector("button[data-cy='addAnotherCity']"));
+		if (button == null) {
+			throw new IllegalStateException("No visible '+ ADD ANOTHER CITY' button in the multi-city form");
+		}
+		utils.click(button);
+		utils.sleep(1000);
+		return this;
+	}
+
+	/** Removes a multi-city leg (0-based index) using its remove-city icon. */
+	public FlightsHomePage removeMultiCityLeg(int legIndex) {
+		ExtentManager.step("Removing multi-city leg " + (legIndex + 1));
+		utils.click(visibleElement(By.cssSelector("[data-cy='removeCity-" + legIndex + "']")));
+		utils.sleep(1000);
+		return this;
+	}
+
+	/** Selects the departure date for a multi-city leg (0-based index). */
+	public FlightsHomePage selectMultiCityDate(int legIndex, LocalDate date) {
+		ExtentManager.step("Selecting departure date for multi-city leg " + (legIndex + 1) + " in the calendar: "
+				+ date.format(DateTimeFormatter.ofPattern("EEE, dd MMM yyyy", Locale.ENGLISH)));
+		ensureMultiCityCalendarOpen(legIndex);
+		selectDateInCalendar(date);
+		return this;
+	}
+
+	private void ensureMultiCityCalendarOpen(int legIndex) {
+		long deadline = System.currentTimeMillis() + 2500;
+		while (System.currentTimeMillis() < deadline) {
+			if (isCalendarOpen()) {
+				return;
+			}
+			utils.sleep(150);
+		}
+		utils.click(visibleElement(By.cssSelector("label[for='anotherDeparture " + legIndex + "']")));
+		utils.getWait().until(webDriver -> isCalendarOpen());
+	}
+
 	// ===================== DATES =====================
 
 	public FlightsHomePage selectDepartureDate(LocalDate date) {
@@ -365,6 +489,122 @@ public class FlightsHomePage {
 		return (pax.getText() + " | " + cabin.getText()).replace("\n", " ").trim();
 	}
 
+	// ===================== VALIDATION HELPERS =====================
+
+	/** Opens the departure calendar without selecting a date. */
+	public FlightsHomePage openDepartureCalendar() {
+		if (!isCalendarOpen()) {
+			utils.click(visibleElement(By.cssSelector("label[for='departure']")));
+			utils.getWait().until(webDriver -> isCalendarOpen());
+		}
+		return this;
+	}
+
+	/**
+	 * Checks whether the visible calendar cell for the given date is disabled
+	 * (MakeMyTrip marks past dates and, in a round-trip return calendar, dates
+	 * before the departure as disabled).
+	 */
+	public boolean isDateDisabledInOpenCalendar(LocalDate date) {
+		WebElement cell = visibleCalendarCell(date);
+		return isDisabled(cell);
+	}
+
+	/** Checks whether the visible calendar cell for the given date is selected. */
+	public boolean isDateSelectedInOpenCalendar(LocalDate date) {
+		String classes = visibleCalendarCell(date).getAttribute("class");
+		return classes != null && classes.contains("DayPicker-Day--selected");
+	}
+
+	private WebElement visibleCalendarCell(LocalDate date) {
+		String ariaLabel = date.format(DateTimeFormatter.ofPattern("EEE MMM dd yyyy", Locale.ENGLISH));
+		By locator = By.cssSelector("div.DayPicker-Day[aria-label='" + ariaLabel + "']");
+		long deadline = System.currentTimeMillis() + 4000;
+		while (System.currentTimeMillis() < deadline) {
+			WebElement fallback = null;
+			for (WebElement cell : driver.findElements(locator)) {
+				try {
+					if (!cell.isDisplayed()) {
+						continue;
+					}
+					if (!isOutsideMonth(cell)) {
+						return cell;
+					}
+					fallback = cell;
+				} catch (RuntimeException ignored) {
+					// Cell re-rendered.
+				}
+			}
+			if (fallback != null) {
+				return fallback;
+			}
+			utils.sleep(150);
+		}
+		throw new IllegalStateException("Date cell '" + ariaLabel + "' is not visible in the open calendar");
+	}
+
+	/**
+	 * Clicks the From city field, types a query and returns how many autosuggest
+	 * rows are visible afterwards (without picking one).
+	 */
+	public int typeOriginCityQuery(String query) {
+		ExtentManager.step("Typing '" + query + "' in the origin city field without choosing a suggestion");
+		utils.click(visibleElement(By.cssSelector("label[for='fromCity']")));
+		WebElement input = utils.waitForVisible(FROM_CITY_INPUT);
+		utils.type(input, query);
+		utils.sleep(1200);
+		return countVisible(SUGGESTIONS);
+	}
+
+	public FlightsHomePage dismissAutosuggest() {
+		try {
+			driver.switchTo().activeElement().sendKeys(Keys.ESCAPE);
+			utils.sleep(500);
+		} catch (RuntimeException ignored) {
+			// Nothing to dismiss.
+		}
+		return this;
+	}
+
+	/**
+	 * Clicks SEARCH but expects client-side validation to keep the app on the
+	 * landing page (used by negative tests such as same origin/destination).
+	 */
+	public FlightsHomePage submitSearchExpectingValidation() {
+		ExtentManager.step("Clicking the SEARCH button and expecting client-side validation");
+		utils.click(visibleElement(By.cssSelector("p[data-cy='submit']")));
+		utils.sleep(900);
+		return this;
+	}
+
+	/** Waits for and returns the "From & To airports cannot be the same" error text. */
+	public String waitForSameCityError() {
+		WebElement error = utils.waitForVisible(By.cssSelector("#errorMessage .fltErrorMsgText, .fltErrorSection .fltErrorMsgText"));
+		return error.getText().replaceAll("\\s+", " ").trim();
+	}
+
+	/** Opens the travellers panel without applying changes. */
+	public FlightsHomePage openTravellersPanel() {
+		ExtentManager.step("Opening the travellers panel");
+		utils.click(visibleElement(By.cssSelector("label[for='travellers']")));
+		utils.sleep(800);
+		return this;
+	}
+
+	/** Selects a traveller counter option (category = adults / children / infants). */
+	public FlightsHomePage setTravellerCount(String category, int count) {
+		ExtentManager.step("Setting " + category + " = " + count);
+		utils.click(visibleElement(By.cssSelector("li[data-cy='" + category + "-" + count + "']")));
+		utils.sleep(600);
+		return this;
+	}
+
+	/** Waits for and returns the travellers panel validation message. */
+	public String waitForTravellersPanelError() {
+		WebElement error = utils.waitForVisible(By.cssSelector(".fltErrorSectionTraveller, .fltErrorSection"));
+		return error.getText().replaceAll("\\s+", " ").trim();
+	}
+
 	// ===================== SEARCH =====================
 
 	public String search() {
@@ -376,5 +616,40 @@ public class FlightsHomePage {
 		String url = driver.getCurrentUrl();
 		ExtentManager.step("Browser navigated to: " + url);
 		return url;
+	}
+
+	private WebElement visibleElement(By locator) {
+		WebElement element = firstVisible(locator);
+		if (element == null) {
+			throw new IllegalStateException("No visible element found for locator: " + locator);
+		}
+		return element;
+	}
+
+	private WebElement firstVisible(By locator) {
+		for (WebElement element : driver.findElements(locator)) {
+			try {
+				if (element.isDisplayed()) {
+					return element;
+				}
+			} catch (RuntimeException ignored) {
+				// Element re-rendered.
+			}
+		}
+		return null;
+	}
+
+	private int countVisible(By locator) {
+		int visible = 0;
+		for (WebElement element : driver.findElements(locator)) {
+			try {
+				if (element.isDisplayed()) {
+					visible++;
+				}
+			} catch (RuntimeException ignored) {
+				// Element re-rendered.
+			}
+		}
+		return visible;
 	}
 }
