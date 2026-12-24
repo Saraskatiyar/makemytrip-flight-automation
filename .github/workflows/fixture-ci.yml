@@ -8,9 +8,13 @@ on:
 
 jobs:
   fixture-tests:
-    name: Offline fixture suite (headless Chrome)
+    name: Offline fixture suite (headless ${{ matrix.browser }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, edge]
 
     steps:
       - name: Checkout repository
@@ -27,13 +31,13 @@ jobs:
         run: chmod +x mvnw
 
       - name: Run offline fixture regression suite
-        run: ./mvnw -B test -Pfixture -Dheadless=true
+        run: ./mvnw -B test -Pfixture -Dheadless=true -Dbrowser=${{ matrix.browser }}
 
       - name: Upload Extent report, screenshots and Surefire results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: fixture-test-report
+          name: fixture-test-report-${{ matrix.browser }}
           path: |
             test-output/ExtentReport.html
             screenshots/

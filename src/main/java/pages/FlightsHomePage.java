@@ -44,7 +44,7 @@ public class FlightsHomePage {
 	// ===================== NAVIGATION =====================
 
 	public FlightsHomePage open() {
-		String baseUrl = config.getProperty("baseUrl", "https://www.makemytrip.com/flights/");
+		String baseUrl = config.getPropertyWithOverride("baseUrl", "https://www.makemytrip.com/flights/");
 		ExtentManager.step("Opening MakeMyTrip flights landing page: " + baseUrl);
 		driver.get(baseUrl);
 		utils.waitForPresence(By.id("fromCity"));

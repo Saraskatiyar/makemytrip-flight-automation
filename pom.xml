@@ -38,6 +38,15 @@
 			<artifactId>jackson-databind</artifactId>
 			<version>2.15.2</version>
 		</dependency>
+
+		<!-- Test-scope SLF4J binding so third-party libraries log cleanly without
+		     "Failed to load class StaticLoggerBinder" warnings. -->
+		<dependency>
+			<groupId>org.slf4j</groupId>
+			<artifactId>slf4j-simple</artifactId>
+			<version>1.7.36</version>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 
 	<build>

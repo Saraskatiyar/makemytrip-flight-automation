@@ -67,9 +67,15 @@ testng-fixture.xml (-Pfixture, headless, no live site)
         |        The real MakeMyTrip URL stays in the address bar; the intercept
         |        returns the clearly-labelled local DEMO FIXTURE page.
         |
-        └── Asserts query parsing (route/date/trip type/pax/cabin, single and
-            round-trip), multi-city Legs line, fare-panel single-open toggle,
-            booking fare summary arithmetic and disabled traveller controls.
+        ├── FixtureFlowTest asserts query parsing (route/date/trip type/pax/
+        |   cabin, single and round-trip), multi-city Legs line, fare-panel
+        |   single-open toggle, booking fare summary arithmetic and disabled
+        |   traveller controls.
+        |
+        └── AccessibilityTest injects vendored axe-core 4.10.3 and audits both
+            fixture pages against WCAG 2.0/2.1 A/AA rules (colour contrast,
+            labels/names, headings, landmarks); expects 0 violations.
+            The same suite runs on Chrome and Microsoft Edge via -Dbrowser=edge.
 ```
 
 ## 2. What Is Real vs What Is a Local Fixture
@@ -96,10 +102,13 @@ Then `FlightBookingTest` detects the `200-OK` placeholder and skips with an expl
 To test only the labelled fixture pages (headless, deterministic, no live landing page):
 
 ```powershell
-.\mvnw.cmd test -Pfixture
+.\mvnw.cmd test -Pfixture                    # headless Chrome
+.\mvnw.cmd test -Pfixture -Dbrowser=edge     # headless Microsoft Edge
 ```
 
-The `fixture` Maven profile runs `testng-fixture.xml` (`FixtureFlowTest`) with `headless=true`. The GitHub Actions workflow `.github/workflows/fixture-ci.yml` runs the same command and uploads `test-output/ExtentReport.html`, `screenshots/` and `target/surefire-reports/` as the `fixture-test-report` artifact.
+The `fixture` Maven profile runs `testng-fixture.xml` (`FixtureFlowTest` + `AccessibilityTest`) with `headless=true`. The GitHub Actions workflow `.github/workflows/fixture-ci.yml` runs the suite in a Chrome/Edge matrix and uploads `test-output/ExtentReport.html`, `screenshots/` and `target/surefire-reports/` as `fixture-test-report-chrome` / `fixture-test-report-edge`.
+
+`AccessibilityTest` uses axe-core 4.10.3 (vendored in `src/test/resources/axe.min.js`, MPL 2.0) with WCAG 2.0/2.1 A/AA tags. It runs entirely offline: the axe script is injected into the intercepted fixture page and `axe.run(document, ...)` is awaited through Selenium's async script support. During development it flagged muted grey text (`#6c7a89`) below AA contrast on both fixtures; those colours were darkened to `#526174` and both audits now report 0 violations (results: 16 rules passed; booking: 17 rules passed with 2 axe "needs review" items for manual judgement).
 
 ## 2b. Live Scenarios at a Glance
 
@@ -107,6 +116,12 @@ The `fixture` Maven profile runs `testng-fixture.xml` (`FixtureFlowTest`) with `
 - `FlightValidationTest` (`live`, `negative`, `regression`): same origin/destination inline error; unknown city shows no suggestions; past and return-before-departure dates disabled; infants cannot outnumber adults.
 - `FlightBookingTest` (`live`, `e2e`, `regression`): guided search → results → fares → traveller details (stops before payment).
 - Run subsets with `.\mvnw.cmd test -Psmoke` or `.\mvnw.cmd test -Pnegative`.
+
+## 2c. Cross-Browser, Accessibility and Config
+
+- **Browser selection:** `browser` in `config.properties` defaults to `chrome`; `-Dbrowser=edge` switches to Microsoft Edge. `DriverFactory` creates `ChromeDriver` or `EdgeDriver` with matching options and headless flags. The offline fixture + accessibility suite has been run on headless Chrome and headless Edge (8/8 tests in each); live scenarios target visible Chrome.
+- **Configuration precedence:** `ConfigReader.getPropertyWithOverride` / `getIntProperty` read the JVM system property first and fall back to `config.properties`, so `-Dbrowser`, `-DbaseUrl`, `-Dheadless`, `-DdemoMode`, `-DlocalResultsFixture`, `-DexplicitWaitSeconds`, `-DpageLoadTimeoutSeconds` etc. override the file without editing it.
+- **Logging:** `org.slf4j:slf4j-simple:1.7.36` is a test-scope dependency configured at `warn` level in `src/test/resources/simplelogger.properties`, which removes the SLF4J `StaticLoggerBinder` warning while keeping console output focused on the framework's own `[STEP]`/`[RESULT]`/`[PASS]` narration.
 
 ## 3. What You See When the Demo Runs
 
@@ -170,15 +185,17 @@ In the browser, the visible Chrome window outlines each element in orange before
 The project is a standard Maven + TestNG Selenium project:
 
 ```text
-pom.xml                       Maven build file: Selenium 4.55, TestNG 7.8, ExtentReports, Jackson;
-                              profiles: demo, fixture, smoke, negative
-.github/workflows/            fixture-ci.yml: headless fixture suite + uploaded report artifacts
+pom.xml                       Maven build file: Selenium 4.55, TestNG 7.8, ExtentReports, Jackson,
+                              slf4j-simple (test); profiles: demo, fixture, smoke, negative
+.github/workflows/            fixture-ci.yml: headless fixture suite on Chrome + Edge (matrix)
+                              with uploaded report artifacts
 src/main/java/...             Page objects, utilities, demo fixture server
 src/main/resources/...        config.properties + local fixture HTML pages
 src/test/java/...             BaseTest, tests (FlightSearchTest, FlightValidationTest,
-                              FlightBookingTest, FixtureFlowTest), listeners, data provider
+                              FlightBookingTest, FixtureFlowTest, AccessibilityTest),
+                              listeners, data provider
 src/test/resources/...        testng.xml, testng-demo.xml, testng-fixture.xml,
-                              flightSearchData.json
+                              flightSearchData.json, axe.min.js, simplelogger.properties
 test-output/ExtentReport.html Generated report (git-ignored)
 screenshots/                  Generated milestone/failure screenshots (git-ignored)
 ```
@@ -202,6 +219,7 @@ screenshots/                  Generated milestone/failure screenshots (git-ignor
 | `tests.FlightSearchTest` | Swap cities, one-way search URL checks, round-trip with travellers/Business URL checks, multi-city two-leg search + add/remove third leg |
 | `tests.FlightValidationTest` | Live client-side validation: same origin/destination, unknown city, past/pre-departure dates, infant > adult limit |
 | `tests.FixtureFlowTest` | Offline regression suite for the labelled fixture pages: query parsing variants, multi-city legs, fare toggle, booking summary + disabled fields (no payment) |
+| `tests.AccessibilityTest` | Offline axe-core WCAG A/AA audits of the results and booking fixture pages (0 violations) |
 | `tests.FlightBookingTest` | Guided end-to-end flow: search -> results -> fares -> traveller details (stops before payment) |
 | `pages.FlightsHomePage` | Live landing page and search form interactions (trip type, city autosuggest, dates, travellers, cabin, multi-city legs, search, validation helpers) |
 | `pages.FlightResultsPage` | Results page detection, anti-bot detection, View Fares / Book Now interactions |
@@ -210,17 +228,17 @@ screenshots/                  Generated milestone/failure screenshots (git-ignor
 | `dataproviders.FlightDataProvider` | Loads test scenarios from `flightSearchData.json` |
 | `listeners.TestListener` | Prints test banners/results, attaches failure/skip screenshots, flushes the Extent report |
 | `utils.ExtentManager` | Numbered step/result/pass logging to console + Extent report, base64 screenshots |
-| `utils.DriverFactory` | Creates the Chrome session (`ThreadLocal<WebDriver>`) |
+| `utils.DriverFactory` | Creates the Chrome or Edge session (`ThreadLocal<WebDriver>`), honours `-Dbrowser` and `-Dheadless` |
 | `utils.Demo` | Orange element highlighting and short demo pauses when Chrome is visible and `demoMode=true` |
 | `utils.ElementUtils` | Explicit waits, retrying clicks with scroll/highlight, JS-click fallback |
 
 ## 7. Short Interview Explanation
 
-> "This is a Selenium + Java + TestNG framework using the Page Object Model against the real MakeMyTrip flights page. It fills the live search form — trip type, city autosuggest with airport-code matching, calendar dates, travellers and cabin class, including multi-city legs — and verifies the generated `/flight/search` URL for itinerary, trip type, passenger breakdown and cabin class. It also verifies MakeMyTrip's own client-side validation: the same-city error, unknown city with no suggestions, disabled past/pre-departure dates and the infant-vs-adult limit. While testing live I found MakeMyTrip's Akamai protection returns a bare `200-OK` page to automated browsers on the results route. Rather than bypass it, I intercept only that document request and serve a clearly-labelled local demo results and booking fixture, so the full results → fares → traveller-details flow can be demonstrated deterministically. A separate headless `-Pfixture` suite tests those labelled fixture pages directly through the same interceptor — no live site needed — and runs in GitHub Actions, uploading the Extent report, screenshots and Surefire results. The flow stops on the traveller-details page — no payment is automated and no booking is made. Demo mode highlights each element and prints numbered steps to both the console and the Extent report."
+> "This is a Selenium + Java + TestNG framework using the Page Object Model against the real MakeMyTrip flights page. It fills the live search form — trip type, city autosuggest with airport-code matching, calendar dates, travellers and cabin class, including multi-city legs — and verifies the generated `/flight/search` URL for itinerary, trip type, passenger breakdown and cabin class. It also verifies MakeMyTrip's own client-side validation: the same-city error, unknown city with no suggestions, disabled past/pre-departure dates and the infant-vs-adult limit. While testing live I found MakeMyTrip's Akamai protection returns a bare `200-OK` page to automated browsers on the results route. Rather than bypass it, I intercept only that document request and serve a clearly-labelled local demo results and booking fixture, so the full results → fares → traveller-details flow can be demonstrated deterministically. A separate headless `-Pfixture` suite tests those labelled fixture pages directly through the same interceptor — no live site needed — and runs in GitHub Actions on both Chrome and Edge, uploading the Extent report, screenshots and Surefire results. That suite also runs an offline axe-core WCAG A/AA accessibility audit on both fixture pages and fixed a colour-contrast issue it found. The flow stops on the traveller-details page — no payment is automated and no booking is made. Demo mode highlights each element and prints numbered steps to both the console and the Extent report."
 
 ## 8. Troubleshooting
 
 - **Don't close the Chrome window while tests are running.** The framework opens and closes Chrome itself for each scenario; closing it mid-run causes an `invalid session id` / `no such window` error and a failed/retried test.
 - **Run with visible Chrome (default).** MakeMyTrip does not render the flight search widget in headless Chrome, so `-Dheadless=true` will time out waiting for the search form.
-- **The full live suite takes about 6 minutes with demo pauses** (10 scenarios). For shorter runs: `.\mvnw.cmd test -DdemoMode=false` (no highlights/pauses), `.\mvnw.cmd test -Pdemo` (single guided scenario, about 40–45 seconds), `.\mvnw.cmd test -Psmoke` (3 live smoke scenarios) or `.\mvnw.cmd test -Pnegative` (4 validation scenarios). For a deterministic, headless, offline run use `.\mvnw.cmd test -Pfixture` (about 10 seconds).
+- **The full live suite takes about 6 minutes with demo pauses** (10 scenarios). For shorter runs: `.\mvnw.cmd test -DdemoMode=false` (no highlights/pauses), `.\mvnw.cmd test -Pdemo` (single guided scenario, about 40–45 seconds), `.\mvnw.cmd test -Psmoke` (3 live smoke scenarios) or `.\mvnw.cmd test -Pnegative` (4 validation scenarios). For a deterministic, headless, offline run use `.\mvnw.cmd test -Pfixture` (about 12 seconds; add `-Dbrowser=edge` for Edge).
 - **Extent report:** open `test-output/ExtentReport.html` (screenshots are embedded, so the single HTML file is self-contained).

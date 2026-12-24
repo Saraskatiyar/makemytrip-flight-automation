@@ -8,6 +8,7 @@
 	<test name="Offline Fixture Regression - Results to Booking (clearly-labelled demo fixtures)">
 		<classes>
 			<class name="tests.FixtureFlowTest" />
+			<class name="tests.AccessibilityTest" />
 		</classes>
 	</test>
 
