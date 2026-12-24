@@ -236,7 +236,11 @@ screenshots/                  Generated milestone/failure screenshots (git-ignor
 
 > "This is a Selenium + Java + TestNG framework using the Page Object Model against the real MakeMyTrip flights page. It fills the live search form — trip type, city autosuggest with airport-code matching, calendar dates, travellers and cabin class, including multi-city legs — and verifies the generated `/flight/search` URL for itinerary, trip type, passenger breakdown and cabin class. It also verifies MakeMyTrip's own client-side validation: the same-city error, unknown city with no suggestions, disabled past/pre-departure dates and the infant-vs-adult limit. While testing live I found MakeMyTrip's Akamai protection returns a bare `200-OK` page to automated browsers on the results route. Rather than bypass it, I intercept only that document request and serve a clearly-labelled local demo results and booking fixture, so the full results → fares → traveller-details flow can be demonstrated deterministically. A separate headless `-Pfixture` suite tests those labelled fixture pages directly through the same interceptor — no live site needed — and runs in GitHub Actions on both Chrome and Edge, uploading the Extent report, screenshots and Surefire results. That suite also runs an offline axe-core WCAG A/AA accessibility audit on both fixture pages and fixed a colour-contrast issue it found. The flow stops on the traveller-details page — no payment is automated and no booking is made. Demo mode highlights each element and prints numbered steps to both the console and the Extent report."
 
-## 8. Troubleshooting
+## 8. Interview Preparation
+
+See [INTERVIEW_QA.md](INTERVIEW_QA.md) for a longer Q&A report (48 questions) covering the project pitch, framework, live-vs-fixture approach, Selenium/TestNG techniques, accessibility, CI, trade-offs and follow-up improvements.
+
+## 9. Troubleshooting
 
 - **Don't close the Chrome window while tests are running.** The framework opens and closes Chrome itself for each scenario; closing it mid-run causes an `invalid session id` / `no such window` error and a failed/retried test.
 - **Run with visible Chrome (default).** MakeMyTrip does not render the flight search widget in headless Chrome, so `-Dheadless=true` will time out waiting for the search form.

@@ -186,12 +186,15 @@ Login automation lives in the companion project **`selenium-testng-pom-framework
 
 See [FLOW.md](FLOW.md) for a step-by-step flow diagram, the real-versus-fixture table, sample narrated console output, class map, and a short interview explanation.
 
+For interview preparation, see [INTERVIEW_QA.md](INTERVIEW_QA.md) — a 48-question Q&A report covering the framework, live-vs-fixture approach, Selenium/TestNG details, validation, accessibility, cross-browser CI, limitations and improvement ideas.
+
 ## Project Structure
 
 ```
 pom.xml                              Maven build + `demo`, `fixture`, `smoke`, `negative` profiles
 mvnw / mvnw.cmd                      Maven Wrapper (no global Maven required)
 FLOW.md                              End-to-end flow, live-vs-fixture and build documentation
+INTERVIEW_QA.md                      Interview preparation report with 48 project Q&As
 .github/workflows/fixture-ci.yml     GitHub Actions: headless fixture suite + report artifacts
 src/main/java
 ├── exceptions/                      SiteBlockedException (anti-bot placeholder detection)
